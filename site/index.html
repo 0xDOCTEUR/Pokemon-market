@@ -2,229 +2,128 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HOLOCOTE · La cote quotidienne des cartes à collectionner</title>
-  <meta name="description" content="HOLOCOTE : dashboard quotidien de la cote des cartes à collectionner aux États-Unis (TCGplayer) et en Europe (Cardmarket) : indice, hausses, baisses et cartes les plus chères.">
-  <meta name="theme-color" content="#0c1118">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Holocote · La cote des cartes, chaque jour</title>
+  <meta name="description" content="Holocote : la cote quotidienne des cartes à collectionner aux États-Unis et en Europe. Indice du marché, plus fortes hausses et baisses, cartes les plus chères.">
+  <meta name="theme-color" content="#07080b">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Syne:wght@700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="atmosphere" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><span></span><span></span></div>
 
-  <div class="app">
-    <header class="site-top">
-      <a class="brand-logo" href="#top" aria-label="HOLOCOTE, haut de page">
-        <svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-          <defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c24b"/><stop offset="1" stop-color="#e63946"/></linearGradient></defs>
-          <rect x="14" y="6" width="36" height="52" rx="7" transform="rotate(10 32 32)" fill="url(#bm)"/>
-          <rect x="18.5" y="11" width="27" height="42" rx="4.5" transform="rotate(10 32 32)" fill="#0c1118"/>
-          <path d="M17 42l9-8 7 5 13-15" fill="none" stroke="#f4f1ec" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M47 9l1.6 3.8L52.4 14.4 48.6 16 47 19.8 45.4 16 41.6 14.4 45.4 12.8z" fill="#f4f1ec"/>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#apercu" aria-label="Holocote, aperçu">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#8b7bff"/>
+          <rect x="10" y="6.5" width="13" height="19" rx="2.6" transform="rotate(10 16.5 16)" fill="none" stroke="#fff" stroke-width="2"/>
+          <path d="M7.5 21.5l5-4.5 3.5 2.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span class="brand-word">HOLOCOTE</span>
+        <span>Holocote</span>
       </a>
-      <nav class="tabs" aria-label="Sections">
-        <a class="tab tab-scan" href="#indice">Marché <span class="tab-value" id="navIndex">—</span></a>
-        <span class="nav-sep" aria-hidden="true"></span>
-        <a class="tab" href="#mouvements">Hausses &amp; baisses</a>
-        <span class="nav-sep" aria-hidden="true"></span>
-        <a class="tab" href="#classement">Classement</a>
-        <span class="nav-sep" aria-hidden="true"></span>
-        <a class="tab" href="#methode">Méthode</a>
+
+      <nav class="tabs" aria-label="Vues">
+        <a href="#apercu" data-view="apercu">Aperçu</a>
+        <a href="#mouvements" data-view="mouvements">Mouvements</a>
+        <a href="#top" data-view="top">Top</a>
+        <span class="tabs-ink" aria-hidden="true"></span>
       </nav>
-      <span class="tab-value fx" id="navFx">—</span>
-    </header>
 
-    <main id="top">
-      <section class="home-hero" aria-labelledby="hero-title">
-        <div class="home-hero-bg" aria-hidden="true">
-          <svg class="home-hero-art" viewBox="0 0 320 380" aria-hidden="true">
-            <defs>
-              <linearGradient id="ha1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c24b"/><stop offset=".55" stop-color="#e63946"/><stop offset="1" stop-color="#9d1c28"/></linearGradient>
-              <linearGradient id="ha2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dd6c6"/><stop offset="1" stop-color="#4ea8de"/></linearGradient>
-              <linearGradient id="ha3" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-            </defs>
-            <g transform="rotate(-14 160 190)" opacity=".55"><rect x="60" y="60" width="170" height="240" rx="16" fill="url(#ha2)"/><rect x="72" y="72" width="146" height="216" rx="10" fill="#0f1620"/></g>
-            <g transform="rotate(8 160 190)">
-              <rect x="80" y="50" width="190" height="270" rx="18" fill="url(#ha1)"/>
-              <rect x="93" y="63" width="164" height="244" rx="11" fill="#0f1620"/>
-              <rect x="93" y="63" width="164" height="244" rx="11" fill="url(#ha3)"/>
-              <path d="M108 250l32-30 26 18 30-44 24 14 26-46" fill="none" stroke="#f4f1ec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="246" cy="162" r="7" fill="#f0c24b" stroke="#0f1620" stroke-width="3"/>
-              <rect x="108" y="82" width="70" height="9" rx="4.5" fill="#f4f1ec" opacity=".85"/>
-              <rect x="108" y="98" width="44" height="7" rx="3.5" fill="#9aa6b5" opacity=".7"/>
-              <rect x="108" y="276" width="134" height="7" rx="3.5" fill="#9aa6b5" opacity=".35"/>
-            </g>
-            <path d="M270 40l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#f0c24b"/>
-            <path d="M52 300l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#3dd6c6"/>
-          </svg>
-          <div class="home-hero-shade"></div>
+      <div class="controls">
+        <div class="seg" data-key="region" role="group" aria-label="Marché">
+          <button type="button" data-v="us" title="États-Unis (TCGplayer)">US</button>
+          <button type="button" data-v="eu" title="Europe (Cardmarket)">EU</button>
         </div>
-        <div class="home-hero-copy">
-          <p class="eyebrow" id="subtitle">Chargement des données…</p>
-          <h1 id="hero-title" class="home-headline">La cote des cartes, chaque jour</h1>
-          <p class="home-lead">Cartes à collectionner, États-Unis et Europe, en dollars et en euros. Indice, plus fortes hausses et baisses, cartes les plus chères — mis à jour chaque jour.</p>
-          <div class="hero-index">
-            <span class="hero-index-label" id="heroLabel">Indice du marché</span>
-            <span class="hero-index-value" id="heroValue">—</span>
-            <span class="hero-index-foot" id="heroFoot"></span>
-          </div>
-          <div class="home-cta">
-            <a class="btn primary" href="#mouvements">Voir les hausses</a>
-            <a class="btn ghost" href="#classement">Cartes les plus chères</a>
-          </div>
+        <div class="seg" data-key="cur" role="group" aria-label="Devise">
+          <button type="button" data-v="USD" title="Dollars">$</button>
+          <button type="button" data-v="EUR" title="Euros">€</button>
         </div>
-      </section>
+      </div>
+    </div>
+  </header>
 
-      <section class="panel filters" aria-label="Filtres">
-        <div class="field">
-          <span class="label">Marché</span>
-          <div class="seg" data-key="region">
-            <button type="button" data-v="us">États-Unis <small>TCGplayer</small></button>
-            <button type="button" data-v="eu">Europe <small>Cardmarket</small></button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Devise</span>
-          <div class="seg" data-key="cur">
-            <button type="button" data-v="USD">$ USD</button>
-            <button type="button" data-v="EUR">€ EUR</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Période</span>
-          <div class="seg" data-key="period">
-            <button type="button" data-v="1">1 j</button>
-            <button type="button" data-v="7">7 j</button>
-            <button type="button" data-v="30">30 j</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Tranche de prix</span>
-          <div class="seg" data-key="tranche">
-            <button type="button" data-v="all">Toutes</button>
-            <button type="button" data-v="t1">0–100</button>
-            <button type="button" data-v="t2">100–1 000</button>
-            <button type="button" data-v="t3">1 000+</button>
-          </div>
-        </div>
-        <label class="field">
-          <span class="label">Prix minimum</span>
-          <span class="input-wrap"><input type="number" id="minPrice" min="0" step="1" inputmode="decimal"><span class="unit" id="minPriceUnit">$</span></span>
-        </label>
-        <label class="field">
-          <span class="label">Liquidité minimum</span>
-          <select id="minLiq">
-            <option value="0">Toutes</option>
-            <option value="50">Moyenne et +</option>
-            <option value="75">Élevée</option>
-          </select>
-        </label>
-        <label class="field check">
-          <input type="checkbox" id="hideAnom">
-          <span>Masquer les anomalies</span>
-        </label>
-      </section>
+  <main id="app" class="wrap">
+    <section class="hero">
+      <div class="sk sk-line" style="width:140px"></div>
+      <div class="sk sk-big"></div>
+      <div class="sk sk-line" style="width:240px"></div>
+      <div class="sk sk-chart"></div>
+    </section>
+  </main>
 
-      <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
+  <footer class="foot wrap">
+    <span id="footDate"></span>
+    <button type="button" class="link-btn" id="howBtn">Comment ça marche</button>
+  </footer>
 
-      <section class="panel block" id="indice">
-        <div class="panel-head">
-          <div>
-            <h2 class="section-title">Indice du marché</h2>
-            <p class="muted" id="indexNote">Base 100 au premier jour de suivi, pondéré par les prix.</p>
-          </div>
-          <div class="legend" id="indexLegend"></div>
-        </div>
-        <div class="chart" id="indexChart"></div>
-      </section>
+  <nav class="bottom-tabs" aria-label="Vues">
+    <a href="#apercu" data-view="apercu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l5-5 4 3 7-8"/><path d="M4 20h16"/></svg>
+      <span>Aperçu</span>
+    </a>
+    <a href="#mouvements" data-view="mouvements">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17V5M3.5 8.5L7 5l3.5 3.5"/><path d="M17 7v12M13.5 15.5L17 19l3.5-3.5"/></svg>
+      <span>Mouvements</span>
+    </a>
+    <a href="#top" data-view="top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="11" height="15" rx="2" transform="rotate(-6 9.5 11)"/><rect x="9" y="5.5" width="11" height="15" rx="2" transform="rotate(6 14.5 13)"/></svg>
+      <span>Top</span>
+    </a>
+  </nav>
 
-      <section class="movers" id="mouvements">
-        <div class="panel block">
-          <div class="panel-head">
-            <h2 class="section-title"><span class="dir up" aria-hidden="true">▲</span> Top hausses</h2>
-            <span class="muted small" id="upCount"></span>
-          </div>
-          <ol class="mlist" id="gainers"></ol>
-        </div>
-        <div class="panel block">
-          <div class="panel-head">
-            <h2 class="section-title"><span class="dir down" aria-hidden="true">▼</span> Top baisses</h2>
-            <span class="muted small" id="downCount"></span>
-          </div>
-          <ol class="mlist" id="losers"></ol>
-        </div>
-      </section>
+  <div class="tooltip" id="tooltip" hidden></div>
 
-      <section class="panel block" id="classement">
-        <div class="panel-head">
-          <div>
-            <h2 class="section-title">Cartes les plus chères</h2>
-            <p class="muted" id="rankNote"></p>
-          </div>
-          <input type="search" id="search" placeholder="Rechercher une carte ou une extension…" aria-label="Rechercher">
-        </div>
-        <div class="table-wrap">
-          <table class="rank">
-            <thead>
-              <tr>
-                <th class="num">#</th>
-                <th>Carte</th>
-                <th class="num">Prix États-Unis</th>
-                <th class="num">Prix Europe</th>
-                <th class="num">Variation</th>
-                <th>Liquidité</th>
-              </tr>
-            </thead>
-            <tbody id="rankBody"></tbody>
-          </table>
-        </div>
-        <div class="more"><button type="button" class="btn ghost" id="moreBtn">Afficher plus</button></div>
-      </section>
+  <dialog id="cardDialog" class="sheet" aria-labelledby="dlgTitle">
+    <button class="close" type="button" aria-label="Fermer" data-close>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <div id="dlgBody"></div>
+  </dialog>
 
-      <section class="panel block method" id="methode">
-        <h2 class="section-title">Méthodologie</h2>
-        <div class="method-grid">
-          <div>
-            <h3>Sources</h3>
-            <p>Prix issus de l'API gratuite <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>. <strong>États-Unis</strong> : prix de marché TCGplayer en dollars (variante de référence : Holo, sinon Normale, sinon Unlimited / 1re édition / Reverse). <strong>Europe</strong> : prix tendance Cardmarket en euros. Conversion au taux de référence de la BCE du jour (via Frankfurter). Images : TCGdex, complétées par la base ouverte Pokémon TCG API.</p>
-          </div>
-          <div>
-            <h3>Historique et variations</h3>
-            <p>Chaque jour, les prix de toutes les cartes sont enregistrés dans le dépôt (<code>data/history</code>). Les variations comparent le prix du jour à celui d'il y a 1, 7 ou 30 jours. Une variation n'est affichée que si le prix ancien et le prix actuel dépassent tous deux le prix minimum.</p>
-          </div>
-          <div>
-            <h3>Liquidité</h3>
-            <p>TCGdex ne publie pas de volume de ventes. La liquidité (0–100) le remplace : présence de ventes récentes (24 h, 7 j, 30 j sur Cardmarket ; prix de marché basé sur les ventes sur TCGplayer) et cohérence entre l'offre la plus basse et le prix de marché. Moyenne ≥ 50, élevée ≥ 75.</p>
-          </div>
-          <div>
-            <h3>Anomalies</h3>
-            <p>Un prix est signalé <span class="badge warn">⚠</span> (et masqué si l'option est cochée) quand le même produit de marché est rattaché à plusieurs cartes, ou quand il est multiplié ou divisé par plus de 3 en un jour. Le badge <span class="badge gap">US ≠ EU</span> indique seulement un écart de plus de ×3 entre les deux marchés, souvent dû à une variante ou à un état différent selon le site.</p>
-          </div>
-          <div>
-            <h3>Indice</h3>
-            <p>Chaîné jour après jour : rapport de la somme des prix des cartes du panier présentes deux jours de suite (prix ≥ 1, liquidité ≥ 50, hors produits partagés, hors variations journalières supérieures à ×3). Les tranches de l'indice sont définies dans la devise du marché ($ aux États-Unis, € en Europe).</p>
-          </div>
-          <div>
-            <h3>Avertissement</h3>
-            <p>Données indicatives fournies sans garantie, à ne pas utiliser comme conseil d'investissement. Les noms de cartes et d'extensions cités sont des marques de leurs détenteurs respectifs (The Pokémon Company, Nintendo) ; ce site indépendant n'y est ni affilié ni approuvé.</p>
-          </div>
-        </div>
-      </section>
-    </main>
+  <dialog id="filterDialog" class="sheet small" aria-labelledby="fTitle">
+    <button class="close" type="button" aria-label="Fermer" data-close>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <h2 id="fTitle">Filtres</h2>
+    <p class="muted">Ils écartent les cartes trop peu chères ou trop peu échangées, dont les prix varient au hasard.</p>
+    <label class="frow">
+      <span><b>Prix minimum</b><small>Ignore les cartes moins chères</small></span>
+      <span class="input-wrap"><input type="number" id="minPrice" min="0" step="1" inputmode="decimal"><i id="minPriceUnit">$</i></span>
+    </label>
+    <div class="frow">
+      <span><b>Liquidité</b><small>Ventes récentes et prix cohérents</small></span>
+      <div class="seg" data-key="minLiq">
+        <button type="button" data-v="0">Toutes</button>
+        <button type="button" data-v="50">Moyenne</button>
+        <button type="button" data-v="75">Élevée</button>
+      </div>
+    </div>
+    <label class="frow">
+      <span><b>Masquer les prix douteux</b><small>Erreurs de correspondance ou sauts de prix extrêmes</small></span>
+      <span class="switch"><input type="checkbox" id="hideAnom"><span class="track"><span class="dot"></span></span></span>
+    </label>
+    <div class="factions">
+      <button type="button" class="btn ghost" id="resetFilters">Réinitialiser</button>
+      <button type="button" class="btn primary" data-close>Appliquer</button>
+    </div>
+  </dialog>
 
-    <footer class="foot muted small" id="foot"></footer>
-  </div>
-
-  <div class="tooltip" id="tooltip" role="status" hidden></div>
-
-  <dialog id="cardDialog" aria-labelledby="dlgTitle">
-    <form method="dialog"><button class="icon-btn close" aria-label="Fermer">✕</button></form>
-    <div class="dlg-body" id="dlgBody"></div>
+  <dialog id="howDialog" class="sheet small" aria-labelledby="hTitle">
+    <button class="close" type="button" aria-label="Fermer" data-close>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <h2 id="hTitle">Comment ça marche</h2>
+    <ul class="how">
+      <li><b>Les prix</b> viennent chaque jour de TCGplayer (États-Unis, en $) et de Cardmarket (Europe, en €), via l'API gratuite TCGdex. Conversion au taux officiel de la BCE.</li>
+      <li><b>L'indice</b> suit la valeur d'un panier de cartes fiables : 100 au premier jour, il monte quand le marché monte.</li>
+      <li><b>Les variations</b> comparent le prix du jour à celui d'il y a 24 h, 7 jours ou 30 jours. L'historique est conservé chaque jour.</li>
+      <li><b>Les filtres</b> écartent par défaut les cartes à moins de 5 $, peu échangées ou au prix douteux.</li>
+    </ul>
+    <p class="fine">Données indicatives, sans garantie, à ne pas utiliser comme conseil d'investissement. Les noms et illustrations des cartes appartiennent à leurs détenteurs (The Pokémon Company, Nintendo) ; ce site indépendant n'y est ni affilié ni approuvé. Images : TCGdex et Pokémon TCG API.</p>
   </dialog>
 
   <script src="app.js"></script>
