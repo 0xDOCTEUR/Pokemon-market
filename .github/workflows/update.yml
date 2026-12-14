@@ -1,0 +1,69 @@
+name: Mise à jour quotidienne et déploiement
+
+on:
+  # Tous les jours à 14 h 17 UTC (les prix TCGdex sont rafraîchis vers midi UTC)
+  schedule:
+    - cron: "17 14 * * *"
+  # Bouton « Run workflow » dans l'onglet Actions
+  workflow_dispatch:
+    inputs:
+      fetch:
+        description: "Télécharger les prix du jour (sinon, redéploie seulement le site)"
+        type: boolean
+        default: true
+  # Quand on modifie le site, on le redéploie sans re-télécharger les prix
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Récupérer les prix du jour
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.fetch)
+        run: python scripts/update.py
+
+      - name: Reconstruire les données du site
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.fetch)
+        run: python scripts/update.py --build
+
+      - name: Enregistrer l'historique dans le dépôt
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/data
+          if git diff --cached --quiet; then
+            echo "Rien de nouveau à enregistrer."
+          else
+            git commit -m "Prix du $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

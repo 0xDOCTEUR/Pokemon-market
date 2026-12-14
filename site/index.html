@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marché des cartes Pokémon · Dashboard quotidien</title>
+  <meta name="description" content="Dashboard quotidien du marché des cartes Pokémon aux États-Unis (TCGplayer) et en Europe (Cardmarket) : indice, hausses, baisses et cartes les plus chères.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fff' stroke='%23191919' stroke-width='3'/%3E%3Cpath d='M2 16a14 14 0 0 1 28 0z' fill='%23dc3c3d' stroke='%23191919' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23fff' stroke='%23191919' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Applique le thème choisi avant l'affichage pour éviter un flash
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" class="logo-bg"/><path d="M2 16a14 14 0 0 1 28 0z" class="logo-top"/><circle cx="16" cy="16" r="4.5" class="logo-c"/></svg>
+        <div>
+          <h1>Marché des cartes Pokémon</h1>
+          <p class="sub" id="subtitle">Chargement des données…</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="filters" role="region" aria-label="Filtres">
+    <div class="wrap filters-inner">
+      <div class="field">
+        <span class="label">Marché</span>
+        <div class="seg" data-key="region">
+          <button type="button" data-v="us">États-Unis <small>TCGplayer</small></button>
+          <button type="button" data-v="eu">Europe <small>Cardmarket</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Devise</span>
+        <div class="seg" data-key="cur">
+          <button type="button" data-v="USD">$ USD</button>
+          <button type="button" data-v="EUR">€ EUR</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Période</span>
+        <div class="seg" data-key="period">
+          <button type="button" data-v="1">1 j</button>
+          <button type="button" data-v="7">7 j</button>
+          <button type="button" data-v="30">30 j</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Tranche de prix</span>
+        <div class="seg" data-key="tranche">
+          <button type="button" data-v="all">Toutes</button>
+          <button type="button" data-v="t1">0–100</button>
+          <button type="button" data-v="t2">100–1 000</button>
+          <button type="button" data-v="t3">1 000+</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="label">Prix minimum</span>
+        <span class="input-wrap"><input type="number" id="minPrice" min="0" step="1" inputmode="decimal"><span class="unit" id="minPriceUnit">$</span></span>
+      </label>
+      <label class="field">
+        <span class="label">Liquidité minimum</span>
+        <select id="minLiq">
+          <option value="0">Toutes</option>
+          <option value="50">Moyenne et +</option>
+          <option value="75">Élevée</option>
+        </select>
+      </label>
+      <label class="field check">
+        <input type="checkbox" id="hideAnom">
+        <span>Masquer les anomalies</span>
+      </label>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Indice du marché</h2>
+          <p class="muted" id="indexNote">Base 100 au premier jour de suivi, pondéré par les prix.</p>
+        </div>
+        <div class="legend" id="indexLegend"></div>
+      </div>
+      <div class="chart" id="indexChart"></div>
+    </section>
+
+    <section class="movers">
+      <div class="card panel">
+        <div class="panel-head">
+          <h2><span class="dir up" aria-hidden="true">▲</span> Top hausses</h2>
+          <span class="muted small" id="upCount"></span>
+        </div>
+        <ol class="mlist" id="gainers"></ol>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <h2><span class="dir down" aria-hidden="true">▼</span> Top baisses</h2>
+          <span class="muted small" id="downCount"></span>
+        </div>
+        <ol class="mlist" id="losers"></ol>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Cartes les plus chères</h2>
+          <p class="muted" id="rankNote"></p>
+        </div>
+        <input type="search" id="search" placeholder="Rechercher une carte ou une extension…" aria-label="Rechercher">
+      </div>
+      <div class="table-wrap">
+        <table class="rank">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Carte</th>
+              <th class="num">Prix États-Unis</th>
+              <th class="num">Prix Europe</th>
+              <th class="num">Variation</th>
+              <th>Liquidité</th>
+            </tr>
+          </thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+      <div class="more"><button type="button" class="btn" id="moreBtn">Afficher plus</button></div>
+    </section>
+
+    <section class="card panel method">
+      <h2>Méthodologie</h2>
+      <div class="method-grid">
+        <div>
+          <h3>Sources</h3>
+          <p>Prix issus de l'API gratuite <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>. <strong>États-Unis</strong> : prix de marché TCGplayer en dollars (variante de référence : Holo, sinon Normale, sinon Unlimited / 1re édition / Reverse). <strong>Europe</strong> : prix tendance Cardmarket en euros. Conversion au taux de référence de la BCE du jour (via Frankfurter).</p>
+        </div>
+        <div>
+          <h3>Historique et variations</h3>
+          <p>Chaque jour, les prix de toutes les cartes sont enregistrés dans le dépôt (<code>data/history</code>). Les variations comparent le prix du jour à celui d'il y a 1, 7 ou 30 jours. Une variation n'est affichée que si le prix ancien et le prix actuel dépassent tous deux le prix minimum.</p>
+        </div>
+        <div>
+          <h3>Liquidité</h3>
+          <p>TCGdex ne publie pas de volume de ventes. La liquidité (0–100) le remplace : présence de ventes récentes (24 h, 7 j, 30 j sur Cardmarket ; prix de marché basé sur les ventes sur TCGplayer) et cohérence entre l'offre la plus basse et le prix de marché. Moyenne ≥ 50, élevée ≥ 75.</p>
+        </div>
+        <div>
+          <h3>Anomalies</h3>
+          <p>Un prix est signalé <span class="badge warn">⚠</span> (et masqué si l'option est cochée) quand le même produit de marché est rattaché à plusieurs cartes, ou quand il est multiplié ou divisé par plus de 3 en un jour. Le badge <span class="badge gap">US ≠ EU</span> indique seulement un écart de plus de ×3 entre les deux marchés, souvent dû à une variante ou à un état différent selon le site.</p>
+        </div>
+        <div>
+          <h3>Indice</h3>
+          <p>Chaîné jour après jour : rapport de la somme des prix des cartes du panier présentes deux jours de suite (prix ≥ 1, liquidité ≥ 50, hors produits partagés, hors variations journalières supérieures à ×3). Les tranches de l'indice sont définies dans la devise du marché ($ aux États-Unis, € en Europe).</p>
+        </div>
+        <div>
+          <h3>Avertissement</h3>
+          <p>Données indicatives fournies sans garantie, à ne pas utiliser comme conseil d'investissement. Pokémon et les noms associés sont des marques de leurs détenteurs respectifs ; ce site n'y est pas affilié.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot muted small" id="foot"></footer>
+
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+
+  <dialog id="cardDialog" aria-labelledby="dlgTitle">
+    <form method="dialog"><button class="icon-btn close" aria-label="Fermer">✕</button></form>
+    <div class="dlg-body" id="dlgBody"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
