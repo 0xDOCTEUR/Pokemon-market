@@ -116,13 +116,13 @@
     const noHist = !refDate;
     const histMsg = state.period === "1" ? "Disponible dès la prochaine mise à jour quotidienne" : `Disponible après ${PERIOD_LABEL[state.period]} d'historique`;
 
+    $("heroLabel").textContent = `Indice du marché · ${REGION_LABEL[region]} · ${TRANCHE_LABEL[tk]}`;
+    $("heroValue").textContent = idxFmt.format(last);
+    $("heroFoot").innerHTML = idxDelta == null ? "Base 100 au " + dateLong(IDX.dates[0]) + " · la courbe se construit jour après jour" : `<span class="delta ${dirClass(idxDelta)}">${arrow(idxDelta)}${pct(idxDelta)}</span> sur ${PERIOD_LABEL[state.period]}`;
+    $("navIndex").textContent = idxFmt.format(last);
+
     $("kpis").innerHTML = `
-      <div class="card kpi hero">
-        <span class="k-label">Indice du marché · ${REGION_LABEL[region]} · ${TRANCHE_LABEL[tk]}</span>
-        <span class="k-value">${idxFmt.format(last)}</span>
-        <span class="k-foot">${idxDelta == null ? "Base 100 au " + dateLong(IDX.dates[0]) : `<span class="delta ${dirClass(idxDelta)}">${arrow(idxDelta)}${pct(idxDelta)}</span> sur ${PERIOD_LABEL[state.period]}`}</span>
-      </div>
-      <div class="card kpi">
+      <div class="panel kpi">
         <span class="k-label">Hausses / baisses · ${PERIOD_LABEL[state.period]}</span>
         ${noHist || !ch.length ? `<span class="k-value muted">—</span><span class="k-foot">${noHist ? histMsg : "Aucune carte ne correspond aux filtres"}</span>` : `
           <span class="k-value"><span class="delta up">${Math.round((up / ch.length) * 100)} %</span> <span class="muted" style="font-size:16px">/</span> <span class="delta down">${Math.round((down / ch.length) * 100)} %</span></span>
@@ -131,17 +131,17 @@
           </div>
           <span class="k-foot">${intFmt.format(up)} en hausse · ${intFmt.format(flat)} stables · ${intFmt.format(down)} en baisse</span>`}
       </div>
-      <div class="card kpi">
+      <div class="panel kpi">
         <span class="k-label">Variation médiane · ${PERIOD_LABEL[state.period]}</span>
         ${median == null ? `<span class="k-value muted">—</span><span class="k-foot">${noHist ? histMsg : "Aucune carte ne correspond aux filtres"}</span>` :
           `<span class="k-value"><span class="delta ${dirClass(median)}">${arrow(median)}${pct(median)}</span></span><span class="k-foot">sur ${intFmt.format(ch.length)} cartes filtrées</span>`}
       </div>
-      <div class="card kpi">
+      <div class="panel kpi">
         <span class="k-label">Cartes suivies</span>
         <span class="k-value">${intFmt.format(tracked)}</span>
         <span class="k-foot">après filtres, sur ${intFmt.format(D.tracked)} cartes avec prix</span>
       </div>
-      <div class="card kpi">
+      <div class="panel kpi">
         <span class="k-label">Taux de change (BCE)</span>
         <span class="k-value">1 $ = ${D.fx.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} €</span>
         <span class="k-foot">1 € = ${(1 / D.fx).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} $</span>
@@ -236,9 +236,38 @@
   }
 
   // ---------- Hausses / baisses ----------
-  function thumb(c) {
-    return c.img ? `<img class="thumb" loading="lazy" decoding="async" alt="" src="${D.imgBase}${esc(c.img)}/low.webp">` : `<span class="thumb"></span>`;
+  // Image de remplacement originale (silhouette de carte), en SVG
+  const PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 342"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2533"/><stop offset="1" stop-color="#101820"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c24b" stop-opacity=".55"/><stop offset="1" stop-color="#e63946" stop-opacity=".55"/></linearGradient></defs><rect x="3" y="3" width="239" height="336" rx="16" fill="url(#g)" stroke="url(#b)" stroke-width="5"/><rect x="22" y="22" width="201" height="298" rx="9" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/><path d="M62 206l30-28 24 17 28-40 22 13 20-30" fill="none" stroke="#9aa6b5" stroke-opacity=".55" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M180 70l7 17 17 7-17 7-7 17-7-17-17-7 17-7z" fill="#f0c24b" fill-opacity=".6"/><text x="122.5" y="268" text-anchor="middle" font-family="DM Sans,Arial,sans-serif" font-size="19" font-weight="600" fill="#9aa6b5">Image indisponible</text></svg>`);
+
+  // Sources d'image dans l'ordre : TCGdex, puis base de secours, puis remplacement
+  function imgSources(c, large) {
+    const out = [];
+    if (c.img) out.push(D.imgBase + c.img + (large ? "/high.webp" : "/low.webp"));
+    if (c.alt) {
+      const kind = c.alt.slice(0, 1), v = c.alt.slice(2);
+      if (kind === "p") out.push(`https://images.pokemontcg.io/${v}${large ? "_hires" : ""}.png`);
+      else if (kind === "s") out.push(`https://images.scrydex.com/pokemon/${v}/${large ? "large" : "small"}`);
+      else if (kind === "t") out.push(D.imgBase + v + (large ? "/high.webp" : "/low.webp"));
+    }
+    return out;
   }
+  function imgTag(c, cls, large) {
+    const [first, ...rest] = imgSources(c, large);
+    const alt = large ? esc(c.n) : "";
+    if (!first) return `<img class="${cls} ph" alt="${alt}" src="${PLACEHOLDER}">`;
+    return `<img class="${cls}" loading="lazy" decoding="async" alt="${alt}" src="${esc(first)}" data-next="${esc(rest.join("|"))}">`;
+  }
+  // En cas d'erreur de chargement, on passe à la source suivante
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.src === PLACEHOLDER) return;
+    const next = (img.dataset.next || "").split("|").filter(Boolean);
+    if (next.length) { img.dataset.next = next.slice(1).join("|"); img.src = next[0]; }
+    else { img.classList.add("ph"); img.src = PLACEHOLDER; }
+  }, true);
+
+  function thumb(c) { return imgTag(c, "thumb", false); }
   function subline(c) {
     return [c.s, c.no ? "n° " + c.no : null, c.v].filter(Boolean).map(esc).join(" · ");
   }
@@ -330,7 +359,7 @@
       return `<dt>${REGION_LABEL[region]}</dt><dd><b>${money(n, cur)}</b> <span class="muted">(${money(convert(n, cur, other(cur)), other(cur))})</span><br><span class="small">${chs}</span><br><span class="small muted">Liquidité ${liq(c, region)}/100</span></dd>`;
     };
     $("dlgBody").innerHTML = `
-      ${c.img ? `<img alt="${esc(c.n)}" src="${D.imgBase}${esc(c.img)}/high.webp">` : "<span></span>"}
+      ${imgTag(c, "big", true)}
       <div>
         <h3 id="dlgTitle">${esc(c.n)}</h3>
         <div class="muted">${subline(c)}</div>
@@ -339,7 +368,7 @@
           ${line("us")}${line("eu")}
         </dl>
         ${c.a ? `<p class="note">${c.a.some((a) => a !== "x") ? "⚠ Prix à vérifier" : "À noter"} : ${esc(anomText(c))}.</p>` : ""}
-        ${c.pid ? `<p class="small"><a href="https://www.tcgplayer.com/product/${encodeURIComponent(c.pid)}" target="_blank" rel="noopener">Voir sur TCGplayer ↗</a></p>` : ""}
+        ${c.pid ? `<p class="small"><a class="btn ghost link" href="https://www.tcgplayer.com/product/${encodeURIComponent(c.pid)}" target="_blank" rel="noopener">Voir sur TCGplayer ↗</a></p>` : ""}
       </div>`;
     $("cardDialog").showModal();
   }
@@ -366,12 +395,6 @@
       $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") open(e); });
     });
     $("cardDialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-    $("themeBtn").addEventListener("click", () => {
-      const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
-      const next = dark ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("theme", next); } catch (e) {}
-    });
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderIndex, 120); });
   }
 
@@ -379,8 +402,9 @@
   Promise.all([fetch("data/latest.json", { cache: "no-cache" }).then((r) => r.json()), fetch("data/index.json", { cache: "no-cache" }).then((r) => r.json())])
     .then(([latest, index]) => {
       D = latest; IDX = index;
-      $("subtitle").textContent = `États-Unis et Europe · prix du ${dateLong(D.date)} · mis à jour chaque jour`;
-      $("foot").innerHTML = `Données : TCGdex (TCGplayer, Cardmarket) · taux BCE via Frankfurter · ${intFmt.format(D.tracked)} cartes avec prix, dont ${intFmt.format(D.cards.length)} au-dessus de 0,50 $ publiées ici · ${intFmt.format(D.flagged)} anomalies signalées · généré le ${new Date(D.generated).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}.`;
+      $("subtitle").textContent = `Prix du ${dateLong(D.date)} · mise à jour quotidienne`;
+      $("navFx").textContent = `1 $ = ${D.fx.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} €`;
+      $("foot").innerHTML = `HOLOCOTE · données : TCGdex (TCGplayer, Cardmarket), images complémentaires Pokémon TCG API · taux BCE via Frankfurter · ${intFmt.format(D.tracked)} cartes avec prix, dont ${intFmt.format(D.cards.length)} au-dessus de 0,50 $ publiées ici · ${intFmt.format(D.flagged)} anomalies signalées · généré le ${new Date(D.generated).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}.`;
       bind();
       render();
     })

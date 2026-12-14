@@ -14,6 +14,7 @@ Aucune dépendance externe : uniquement la bibliothèque standard de Python.
 Usage :
   python scripts/update.py            # récupère les prix puis construit le site
   python scripts/update.py --build    # reconstruit le site sans rien télécharger
+  python scripts/update.py --images   # met à jour les images de secours puis reconstruit
 """
 from __future__ import annotations
 
@@ -24,6 +25,8 @@ import datetime as dt
 import json
 import sys
 import time
+import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -32,6 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "data" / "history"
 META_FILE = ROOT / "data" / "cards_meta.json"
 FX_FILE = ROOT / "data" / "fx.json"
+ALT_IMG_FILE = ROOT / "data" / "alt_images.json"
+LANG_IMG_FILE = ROOT / "data" / "lang_images.json"
+OTHER_LANGS = ["fr", "de", "es", "it", "pt"]
+# Images de secours : données ouvertes du projet Pokémon TCG API (hébergées sur GitHub)
+PTCG_DATA = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master"
 SITE_DATA = ROOT / "site" / "data"
 
 API = "https://api.tcgdex.net/v2/en"
@@ -81,6 +89,11 @@ def http_json(url: str, timeout: int = 30):
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # introuvable : inutile de réessayer
+                raise RuntimeError(f"Introuvable : {url}") from e
+            last = e
+            time.sleep(1.5 * (attempt + 1))
         except Exception as e:  # noqa: BLE001
             last = e
             time.sleep(1.5 * (attempt + 1))
@@ -222,7 +235,134 @@ def fetch_all(today: str):
         w.writerow(["id", "usd", "eur", "liq_us", "liq_eu"])
         w.writerows(rows)
     META_FILE.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
+    fetch_alt_images(meta)
 
+
+# --------------------------------------------------------------------------- #
+# Images de secours (quand TCGdex n'a pas d'image ou qu'elle est cassée)
+# --------------------------------------------------------------------------- #
+def _norm_name(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return "".join(ch for ch in s if ch.isalnum())
+
+
+def _norm_words(s: str) -> list[str]:
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return "".join(ch if ch.isalnum() else " " for ch in s).split()
+
+
+def _norm_num(s: str) -> str:
+    s = (s or "").strip().upper()
+    head = s.rstrip("0123456789")
+    tail = s[len(head):]
+    return head + (tail.lstrip("0") or ("0" if tail else ""))
+
+
+def _encode_img(url: str) -> str | None:
+    if url.startswith("https://images.pokemontcg.io/") and url.endswith(".png"):
+        return "p:" + url[len("https://images.pokemontcg.io/"):-4]
+    if url.startswith("https://images.scrydex.com/pokemon/") and url.endswith("/small"):
+        return "s:" + url[len("https://images.scrydex.com/pokemon/"):-6]
+    return None
+
+
+def fetch_alt_images(meta: dict) -> None:
+    """Associe chaque carte TCGdex à son image dans la base Pokémon TCG API
+    (même numéro et même nom). Le résultat est gardé dans data/alt_images.json ;
+    en cas d'échec, l'ancien fichier est conservé."""
+    try:
+        sets = http_json(f"{PTCG_DATA}/sets/en.json", timeout=60)
+
+        def get(st):
+            return st["id"], http_json(f"{PTCG_DATA}/cards/en/{st['id']}.json", timeout=60)
+
+        with cf.ThreadPoolExecutor(8) as ex:
+            ptcg = dict(ex.map(get, sets))
+    except Exception as e:  # noqa: BLE001
+        print(f"! Images de secours indisponibles ({e}), on garde les précédentes")
+        return
+
+    index: dict[tuple, list] = {}
+    for set_id, cards in ptcg.items():
+        for c in cards:
+            code = _encode_img((c.get("images") or {}).get("small", ""))
+            if code:
+                index.setdefault((_norm_num(c.get("number")), _norm_name(c.get("name"))), []).append((set_id, code))
+
+    # Pour chaque extension TCGdex, l'extension Pokémon TCG API qui lui correspond le plus souvent
+    votes: dict[str, dict] = {}
+    cands_of = {}
+    for cid, m in meta.items():
+        cands = index.get((_norm_num(m.get("no")), _norm_name(m.get("n"))), [])
+        cands_of[cid] = cands
+        for set_id, _ in cands:
+            v = votes.setdefault(m.get("sid"), {})
+            v[set_id] = v.get(set_id, 0) + 1
+    # Extension retenue seulement si elle réunit au moins la moitié des concordances
+    best = {}
+    for sid, v in votes.items():
+        top = max(v, key=v.get)
+        if v[top] >= 0.5 * sum(v.values()):
+            best[sid] = top
+
+    # Extensions sans correspondance par numéro : rapprochement par le nom de l'extension
+    ptcg_names = {st["id"]: set(_norm_words(st["name"])) for st in sets}
+    for sid, set_name in {m.get("sid"): m.get("s") for m in meta.values()}.items():
+        if sid in best or not set_name:
+            continue
+        words = set(_norm_words(set_name))
+        scored = [(len(words & w) / len(words | w), pid) for pid, w in ptcg_names.items() if w]
+        if scored:
+            score, pid = max(scored)
+            if score >= 0.6:
+                best[sid] = pid
+    by_name: dict[str, dict] = {}
+    for set_id, cards in ptcg.items():
+        names: dict[str, list] = {}
+        for c in cards:
+            code = _encode_img((c.get("images") or {}).get("small", ""))
+            if code:
+                names.setdefault(_norm_name(c.get("name")), []).append(code)
+        by_name[set_id] = names
+
+    out = {}
+    for cid, cands in cands_of.items():
+        if not cands:
+            # dernier recours : nom unique dans l'extension correspondante
+            same = by_name.get(best.get(meta[cid].get("sid")), {}).get(_norm_name(meta[cid].get("n")), [])
+            if len(same) == 1:
+                out[cid] = same[0]
+            continue
+        pref = [code for set_id, code in cands if set_id == best.get(meta[cid].get("sid"))]
+        if pref:
+            out[cid] = pref[0]
+        else:
+            same = by_name.get(best.get(meta[cid].get("sid")), {}).get(_norm_name(meta[cid].get("n")), [])
+            if len(same) == 1:
+                out[cid] = same[0]
+    # Cartes toujours sans image : image TCGdex dans une autre langue (gardée en cache)
+    lang = json.loads(LANG_IMG_FILE.read_text()) if LANG_IMG_FILE.exists() else {}
+    todo = [cid for cid, m in meta.items() if not m.get("img") and cid not in out and cid not in lang]
+
+    def other_lang(cid):
+        for lg in OTHER_LANGS:
+            try:
+                d = http_json(f"https://api.tcgdex.net/v2/{lg}/cards/{urllib.parse.quote(cid, safe='')}")
+            except RuntimeError:
+                continue
+            if d.get("image"):
+                return cid, "t:" + d["image"].replace(IMG_PREFIX, "")
+        return cid, ""  # rien trouvé : mémorisé pour ne pas redemander chaque jour
+
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        for cid, code in ex.map(other_lang, todo):
+            lang[cid] = code
+    LANG_IMG_FILE.write_text(json.dumps(lang, separators=(",", ":"), sort_keys=True))
+    for cid, code in lang.items():
+        if code and cid not in out:
+            out[cid] = code
+    ALT_IMG_FILE.write_text(json.dumps(out, separators=(",", ":"), sort_keys=True))
+    print(f"→ Images de secours : {len(out)} cartes associées")
 
 # --------------------------------------------------------------------------- #
 # Construction des données du site
@@ -331,6 +471,7 @@ def build_site(today: str | None = None):
         sys.exit("Aucun instantané dans data/history : lancez d'abord la récupération.")
     today = today or dates[-1]
     meta = json.loads(META_FILE.read_text())
+    alt_img = json.loads(ALT_IMG_FILE.read_text()) if ALT_IMG_FILE.exists() else {}
     fx_all = json.loads(FX_FILE.read_text()) if FX_FILE.exists() else {}
     fx = fx_all.get(today) or (fx_all[sorted(fx_all)[-1]] if fx_all else 0.92)
 
@@ -353,7 +494,8 @@ def build_site(today: str | None = None):
         m = meta.get(cid, {})
         c = {
             "id": cid, "n": m.get("n"), "s": m.get("s"), "no": m.get("no"),
-            "r": m.get("r"), "img": m.get("img"), "v": m.get("v"), "pid": m.get("pid"),
+            "r": m.get("r"), "img": m.get("img") or None, "alt": alt_img.get(cid),
+            "v": m.get("v"), "pid": m.get("pid"),
             "u": usd, "e": eur, "lu": liq_us, "le": liq_eu,
         }
         anomalies = list(anomalies_of.get(cid, []))
@@ -396,15 +538,18 @@ def build_site(today: str | None = None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", action="store_true", help="reconstruire sans télécharger")
+    ap.add_argument("--images", action="store_true", help="mettre à jour les images de secours")
     ap.add_argument("--date", help="date de l'instantané (AAAA-MM-JJ), par défaut aujourd'hui (UTC)")
     a = ap.parse_args()
     today = a.date or dt.datetime.now(dt.timezone.utc).date().isoformat()
-    if not a.build:
+    if not (a.build or a.images):
         fx = fetch_fx(today)
         print(f"→ Taux de change : 1 $ = {fx} €")
         fetch_all(today)
         build_site(today)
     else:
+        if a.images:
+            fetch_alt_images(json.loads(META_FILE.read_text()))
         build_site(a.date)
 
 
